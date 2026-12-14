@@ -1,0 +1,21 @@
+{
+  "name": "opencode-account-label",
+  "version": "1.0.0",
+  "description": "Shows the full label of the active provider account in the OpenCode prompt footer.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./tui": "./tui.tsx"
+  },
+  "files": [
+    "tui.tsx"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "^2.5.1"
+  },
+  "peerDependencies": {
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  }
+}
