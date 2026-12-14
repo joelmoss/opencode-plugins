@@ -133,8 +133,8 @@ export default Plugin.define({
       const commands = context.data.location.command.list(location)
       const skills = context.data.location.skill.list(location)
       if (!commands || !skills) return null
-      const items = [...commands, ...skills]
-      return { items, names: new Set(items.map((item) => item.name)) }
+      const items = [...commands, ...skills.map(({ id, description }) => ({ name: id, description, skill: true }))]
+      return { items, names: new Set(commands.map((command) => command.name)) }
     }
 
     // Hide, and stop any request in flight. Bumping the token also stops a
@@ -227,7 +227,7 @@ export default Plugin.define({
           },
           { signal: AbortSignal.any([controller.signal, timeout]) },
         )
-        const items = parseSuggestions(reply.text, { known: known?.names ?? null, lastPrompt: turn.lastPrompt })
+        const items = parseSuggestions(reply.text, { known: known?.names ?? new Set<string>(), lastPrompt: turn.lastPrompt })
         if (entry(sessionID)?.token !== token || controller.signal.aborted) return
         setStatus({
           sessionID,

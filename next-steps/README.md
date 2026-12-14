@@ -41,7 +41,7 @@ It asks the model to:
 - put the step it recommends first, and add at most two more;
 - suggest answers when the turn ended with a question for you;
 - take the current agent into account, so in Plan mode the first suggestion is usually to implement the plan;
-- use your commands and skills (`/review`, `/tdd …`) when one of them is the right next step.
+- suggest a slash command or describe a task that fits one of your skills.
 
 It stays quiet:
 
@@ -54,7 +54,7 @@ Sending a prompt starts a new turn, which hides the suggestions and cancels a re
 
 ## Safety
 
-Suggestions are model output, and the model reads untrusted text such as files and web pages. Before a suggestion is shown or put into the prompt box, the plugin removes terminal escape sequences and invisible characters, and it refuses text that hides Unicode tag characters. It drops suggestions that name a command or skill you don't have, duplicates, repeats of your last prompt, and prompts over 600 characters (rather than cutting them short).
+Suggestions are model output, and the model reads untrusted text such as files and web pages. Before a suggestion is shown or put into the prompt box, the plugin removes terminal escape sequences and invisible characters, and it refuses text that hides Unicode tag characters. It drops suggestions that start with an unverified slash command, duplicates, repeats of your last prompt, and prompts over 600 characters (rather than cutting them short).
 
 ## Install
 
@@ -89,7 +89,7 @@ Set options with the object form in `cli.json`.
 
 OpenCode's plugin API has no call for writing into the prompt box. The plugin writes to the focused text editor, which is the prompt box while the list is showing, through OpenTUI's renderer: it fills an empty prompt box, or swaps a suggestion it put there that you haven't edited. This depends on something outside OpenCode's documented API. If nothing editable has focus, the plugin says so and keeps the list.
 
-A suggestion that starts with a skill name, such as `/tdd …`, fills the box as text. Sent like that, the skill name goes as plain text, exactly as when you type the whole prompt without picking the skill from the autocomplete list. The plugin asks the model to treat a skill name as a hint and to write the rest of the prompt so it makes sense on its own, and the agent can load the skill when it sees the name.
+The plugin fills the prompt box with plain text, so it can't attach a skill. It asks for a natural language suggestion and lets the agent choose the skill from the task. Only registered commands get a slash prefix.
 
 ## Develop
 

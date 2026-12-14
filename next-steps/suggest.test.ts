@@ -72,7 +72,7 @@ describe("parseSuggestions", () => {
     expect(parseSuggestions(reply, known)).toEqual([{ label: "Fix the flaky test", prompt: "Fix the flaky test" }])
   })
 
-  test("drops slash prompts naming a command or skill the session lacks", () => {
+  test("drops slash prompts naming a command the session lacks", () => {
     const reply = JSON.stringify([
       { label: "a", prompt: "/review the branch" },
       { label: "b", prompt: "/tdd the parser" },
@@ -81,9 +81,9 @@ describe("parseSuggestions", () => {
     expect(parseSuggestions(reply, known).map((s) => s.label)).toEqual(["a", "b"])
   })
 
-  test("keeps slash prompts unchecked when the lists are unavailable", () => {
-    const reply = JSON.stringify([{ label: "c", prompt: "/deploy now" }])
-    expect(parseSuggestions(reply, { known: null })).toHaveLength(1)
+  test("keeps only plain prompts when the command list is unavailable", () => {
+    const reply = JSON.stringify([{ prompt: "/OpenCode explain" }, { prompt: "Explain OpenCode" }])
+    expect(parseSuggestions(reply, { known: new Set() }).map((s) => s.prompt)).toEqual(["Explain OpenCode"])
   })
 
   test("drops duplicates and a repeat of the last prompt", () => {
@@ -107,7 +107,7 @@ describe("parseSuggestions", () => {
 })
 
 describe("namesKnown", () => {
-  test("passes plain prompts and slash prompts naming a known command or skill", () => {
+  test("passes plain prompts and slash prompts naming a known command", () => {
     expect(namesKnown("/review staged", names)).toBe(true)
     expect(namesKnown("/tdd parser", names)).toBe(true)
     expect(namesKnown("/nope", names)).toBe(false)
@@ -121,9 +121,10 @@ describe("invocableList", () => {
       { name: "review", description: "Review\x1b[31m changes" },
       { name: "OpenCode Report", description: "has a space" },
       { name: "tdd" },
+      { name: "opencode", skill: true },
       { name: "review", description: "duplicate" },
     ])
-    expect(list).toBe("/review: Review changes\n/tdd")
+    expect(list).toBe("/review: Review changes\n/tdd\nskill opencode")
   })
 })
 
@@ -133,7 +134,6 @@ describe("buildPrompt", () => {
     expect(prompt).toContain('"plan" agent')
     expect(prompt).toContain('branch "feature" (default branch "main")')
     expect(prompt).toContain("<available-commands>\n/review\n</available-commands>")
-    expect(prompt).toContain("For a skill, the name is a hint")
   })
 
   test("leaves out what it does not know", () => {
