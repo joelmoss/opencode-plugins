@@ -1,0 +1,26 @@
+{
+  "name": "opencode-usage",
+  "version": "1.0.0",
+  "description": "Makes /usage show the plan limits of the Claude or ChatGPT account the selected OpenCode model runs on.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./tui": "./tui.tsx"
+  },
+  "files": [
+    "tui.tsx",
+    "sources.ts",
+    "usage.ts"
+  ],
+  "scripts": {
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.5.1"
+  },
+  "peerDependencies": {
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  }
+}

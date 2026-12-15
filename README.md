@@ -6,6 +6,7 @@ Small plugins for [OpenCode](https://opencode.ai). Each folder is one plugin, in
 | --- | --- |
 | [account-label](account-label/) | Shows the full label of the active provider account in the prompt footer. |
 | [next-steps](next-steps/) | After each turn, suggests up to three next prompts above the prompt box, best first. |
+| [usage](usage/) | Makes `/usage` show the plan limits of the Claude or ChatGPT account the selected model runs on. |
 
 ## Install
 
