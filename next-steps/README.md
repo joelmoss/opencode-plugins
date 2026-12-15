@@ -28,7 +28,7 @@ The keys only pick when the prompt box is empty and has the keyboard. With text 
 | --- | --- |
 | `/next` | Shows the last turn's suggestions again after you dismissed them. Suggestions from earlier turns aren't kept. |
 | `/next-off`, `/next-on` | Turns suggestions off or on. The setting is saved and shared by all your OpenCode terminals. |
-| `/next-status` | Shows what happened after the last turn, such as why there were no suggestions, how long it took and how many tokens it used. |
+| `/next-status` | Shows the loaded build ID and what happened after the last turn, including timing and token usage. |
 
 The plugin never sends a prompt. You always send the draft yourself.
 
@@ -51,6 +51,8 @@ It stays quiet:
 - in sessions that this terminal does not have open.
 
 Sending a prompt starts a new turn, which hides the suggestions and cancels a request that is still running. A request that takes longer than 20 seconds is dropped. When a request fails or times out, a short message says so; `/next-status` has the details.
+
+The build ID is captured when the plugin loads, before the first suggestion. To compare it with a checkout, run `cat tui.tsx suggest.ts | shasum -a 256 | cut -c1-12` from `next-steps/`.
 
 ## Safety
 

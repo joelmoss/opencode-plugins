@@ -9,6 +9,8 @@
  * session's full context, model and prompt cache, which adds nothing to the
  * session's history and fires no execution events.
  */
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { Plugin } from "@opencode/plugin/tui"
 import type { EditBufferRenderable, KeyEvent } from "@opentui/core"
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js"
@@ -23,6 +25,19 @@ import {
   type Suggestion,
   type TurnMessage,
 } from "./suggest"
+
+// Capture this at load time: a later update may change the files under a running terminal.
+const buildID = (() => {
+  try {
+    return createHash("sha256")
+      .update(readFileSync(new URL("./tui.tsx", import.meta.url)))
+      .update(readFileSync(new URL("./suggest.ts", import.meta.url)))
+      .digest("hex")
+      .slice(0, 12)
+  } catch {
+    return "unavailable"
+  }
+})()
 
 type View = "hidden" | "loading" | "offer"
 
@@ -312,8 +327,9 @@ export default Plugin.define({
     const describeStatus = () => {
       const status = state.status
       const onOff = `Suggestions are ${settings.enabled ? "on" : "off (/next-on turns them on)"}.`
-      if (!status.at) return `Nothing has run yet.\n${onOff}`
-      const lines = [`${new Date(status.at).toLocaleTimeString()}: ${status.outcome ?? "unknown"}`]
+      const lines = [`Build: ${buildID}`]
+      if (!status.at) return [...lines, "Nothing has run yet.", onOff].join("\n")
+      lines.push(`${new Date(status.at).toLocaleTimeString()}: ${status.outcome ?? "unknown"}`)
       if (status.ms !== undefined) lines.push(`Took ${(status.ms / 1000).toFixed(1)} s`)
       if (status.tokens) {
         const t = status.tokens
