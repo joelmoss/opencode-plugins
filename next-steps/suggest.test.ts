@@ -81,6 +81,22 @@ describe("parseSuggestions", () => {
     expect(parseSuggestions(reply, known).map((s) => s.label)).toEqual(["a", "b"])
   })
 
+  test("corrects skill mentions in labels and prompts without changing commands or paths", () => {
+    const reply = JSON.stringify([
+      { label: "Run `/triage`", prompt: "/triage #786" },
+      { prompt: "@triage #786" },
+      { prompt: "Use /triage, see /triage/file and https://example.org/triage" },
+      { prompt: "/review #786" },
+    ])
+    const items = parseSuggestions(reply, { known: new Set(["review"]), skills: new Set(["triage", "review"]) })
+    expect(items[0]).toEqual({ label: "Run `@triage`", prompt: "@triage #786" })
+    expect(items.map((item) => item.prompt)).toEqual([
+      "@triage #786",
+      "Use @triage, see /triage/file and https://example.org/triage",
+      "/review #786",
+    ])
+  })
+
   test("keeps only plain prompts when the command list is unavailable", () => {
     const reply = JSON.stringify([{ prompt: "/OpenCode explain" }, { prompt: "Explain OpenCode" }])
     expect(parseSuggestions(reply, { known: new Set() }).map((s) => s.prompt)).toEqual(["Explain OpenCode"])
@@ -124,7 +140,7 @@ describe("invocableList", () => {
       { name: "opencode", skill: true },
       { name: "review", description: "duplicate" },
     ])
-    expect(list).toBe("/review: Review changes\n/tdd\nskill opencode")
+    expect(list).toBe("/review: Review changes\n/tdd\n@opencode")
   })
 })
 

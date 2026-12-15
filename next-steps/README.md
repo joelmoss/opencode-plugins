@@ -41,7 +41,7 @@ It asks the model to:
 - put the step it recommends first, and add at most two more;
 - suggest answers when the turn ended with a question for you;
 - take the current agent into account, so in Plan mode the first suggestion is usually to implement the plan;
-- suggest a slash command or describe a task that fits one of your skills.
+- suggest a `/command` or an `@skill` with a task.
 
 It stays quiet:
 
@@ -89,7 +89,7 @@ Set options with the object form in `cli.json`.
 
 OpenCode's plugin API has no call for writing into the prompt box. The plugin writes to the focused text editor, which is the prompt box while the list is showing, through OpenTUI's renderer: it fills an empty prompt box, or swaps a suggestion it put there that you haven't edited. This depends on something outside OpenCode's documented API. If nothing editable has focus, the plugin says so and keeps the list.
 
-The plugin fills the prompt box with plain text, so it can't attach a skill. It asks for a natural language suggestion and lets the agent choose the skill from the task. Only registered commands get a slash prefix.
+The plugin types `@skill` as plain text. It doesn't attach the skill from the picker, so your agent instructions need to tell the agent to load skills mentioned this way. Only registered commands get a slash prefix.
 
 ## Develop
 

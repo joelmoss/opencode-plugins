@@ -44,7 +44,7 @@ type Status = {
 }
 
 /** The session's commands and skills: for the model to choose from, and to check its choices against. */
-type Invocables = { items: Invocable[]; names: Set<string> }
+type Invocables = { items: Invocable[]; names: Set<string>; skills: Set<string> }
 
 export default Plugin.define({
   id: "next-steps",
@@ -134,7 +134,11 @@ export default Plugin.define({
       const skills = context.data.location.skill.list(location)
       if (!commands || !skills) return null
       const items = [...commands, ...skills.map(({ id, description }) => ({ name: id, description, skill: true }))]
-      return { items, names: new Set(commands.map((command) => command.name)) }
+      return {
+        items,
+        names: new Set(commands.map((command) => command.name)),
+        skills: new Set(skills.map((skill) => skill.id)),
+      }
     }
 
     // Hide, and stop any request in flight. Bumping the token also stops a
@@ -227,7 +231,11 @@ export default Plugin.define({
           },
           { signal: AbortSignal.any([controller.signal, timeout]) },
         )
-        const items = parseSuggestions(reply.text, { known: known?.names ?? new Set<string>(), lastPrompt: turn.lastPrompt })
+        const items = parseSuggestions(reply.text, {
+          known: known?.names ?? new Set<string>(),
+          skills: suggestSkills ? known?.skills : undefined,
+          lastPrompt: turn.lastPrompt,
+        })
         if (entry(sessionID)?.token !== token || controller.signal.aborted) return
         setStatus({
           sessionID,
