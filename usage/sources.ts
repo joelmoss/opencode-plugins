@@ -9,6 +9,7 @@ import {
   parseLimits,
   parseReply,
   type Account,
+  type ChatGPTLogin,
   type Limit,
 } from "./usage"
 
@@ -53,9 +54,10 @@ export async function claudeUsage(dir: string | undefined, signal: AbortSignal):
 }
 
 /** Codex's answers to `methods`, in order, from one short-lived app server. */
-function codex(methods: string[], signal: AbortSignal) {
+function codex(methods: string[], signal: AbortSignal, dir?: string) {
   return new Promise<unknown[]>((resolve, reject) => {
-    const child = spawn("codex", ["app-server"], { cwd: tmpdir(), stdio: ["pipe", "pipe", "ignore"] })
+    const env = dir ? { ...process.env, CODEX_HOME: dir } : process.env
+    const child = spawn("codex", ["app-server"], { cwd: tmpdir(), stdio: ["pipe", "pipe", "ignore"], env })
     const answers = new Map<number, unknown>()
     let buffer = ""
     const finish = (settle: () => void) => {
@@ -109,19 +111,18 @@ function codex(methods: string[], signal: AbortSignal) {
   })
 }
 
-/**
- * The limits of the ChatGPT account Codex is signed in to. Codex and OpenCode
- * sign in separately, so `email`, OpenCode's account, must be the same one.
- */
-export async function chatgptUsage(email: string | undefined, signal: AbortSignal): Promise<Usage> {
-  const [who, limits] = await codex(["account/read", "account/rateLimits/read"], signal)
-  const account = parseCodexAccount(who)
-  if (!account.signedIn) {
-    throw new Error("ChatGPT limits come from the Codex CLI, which isn't signed in to ChatGPT. Run this in a terminal:\ncodex login")
+export async function chatgptUsage(login: ChatGPTLogin, signal: AbortSignal): Promise<Usage> {
+  const { email, dir, label } = login
+  if (login.ambiguous) {
+    throw new Error(`Set a separate codexHomes entry for ${label} (${login.id}) in cli.json. Email alone can't identify this workspace.`)
   }
+  const [who, limits] = await codex(["account/read", "account/rateLimits/read"], signal, dir)
+  const account = parseCodexAccount(who)
+  const command = dir ? `CODEX_HOME='${dir.replaceAll("'", "'\\''")}' codex login` : "codex login"
+  if (!account.signedIn) throw new Error(`Sign in to ${label} in a terminal:\n${command}`)
   if (email && account.name && email.toLowerCase() !== account.name.toLowerCase()) {
     throw new Error(
-      `OpenCode uses ${email}, but the Codex CLI is signed in as ${account.name}. To see this account's limits, run this in a terminal:\ncodex login`,
+      `OpenCode uses ${email}, but the Codex CLI is signed in as ${account.name}. Sign in to ${label}:\n${command}`,
     )
   }
   if (limits === undefined) throw new Error("Codex couldn't report its usage.")

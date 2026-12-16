@@ -43,9 +43,23 @@ You can give a Claude Agent model its own account with the `configDir` setting i
 
 The figures are for the ChatGPT account that OpenCode is signed in to. They come from the [Codex CLI](https://github.com/openai/codex), so it must be installed and signed in to the same account with `codex login`. The plugin compares the two email addresses and shows no figures when they differ.
 
-It can't tell apart two workspaces that share an email address. Older OpenCode logins don't record an email address, so the dialog then says that the figures are for the Codex CLI's account.
+When two workspaces share an email address, give each OpenCode login a separate Codex directory. Find the credential IDs with `opencode auth list --format json`. In `cli.json`, replace the usage plugin entry with:
 
-Below the limits it shows any credits and limit resets you have left.
+```json
+{
+  "package": "github:joelmoss/opencode-plugins#main::path:usage",
+  "options": {
+    "codexHomes": {
+      "cred_personal": "~/.codex-personal",
+      "cred_work": "~/.codex"
+    }
+  }
+}
+```
+
+Create each new directory and sign in once, for example with `mkdir -p ~/.codex-personal` and `CODEX_HOME=~/.codex-personal codex login`. Choose the matching workspace. The plugin checks the email but cannot verify the workspace inside that directory. It hides limits if two logins could share an email and the active login has no distinct directory.
+
+The header shows the workspace name when Codex provides one, followed by the email and plan. Below the limits it shows any credits and limit resets you have left.
 
 ## Use
 
@@ -71,7 +85,7 @@ The countdowns and pins keep moving while the dialog is open. The percentages ch
 
 For Claude, the plugin runs Claude Code's own `/usage` (`claude -p /usage`) and `claude auth status`. For ChatGPT, it starts `codex app-server` and asks for `account/read` and `account/rateLimits/read`. None of these calls a model, so checking uses none of your limits.
 
-The plugin uses no login or token itself. It lists OpenCode's saved logins to find the active ChatGPT one, and keeps only its email address.
+The plugin lists OpenCode's saved logins on every refresh to select the Codex directory. It does not pass OpenCode tokens to Codex.
 
 Claude Code has no stable format for its figures, so a future version could change the text the plugin reads. It would then say that no plan limits were reported.
 

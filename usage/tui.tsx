@@ -14,7 +14,7 @@ import { Plugin, usePlugin } from "@opencode/plugin/tui"
 import { useTerminalDimensions } from "@opentui/solid"
 import { createSignal, For, Match, onCleanup, Show, Switch } from "solid-js"
 import { chatgptUsage, claudeUsage, type Usage } from "./sources"
-import { bar, configDir, pace, resetText, type Limit, type Segment, type Severity } from "./usage"
+import { bar, chatgptLogin, configDir, pace, resetText, type Limit, type Segment, type Severity } from "./usage"
 
 // OpenCode's medium dialog, and this one's padding on both sides.
 const DIALOG_WIDTH = 60
@@ -23,9 +23,6 @@ const PADDING = 4
 type State = { view: "loading" } | { view: "error"; message: string } | ({ view: "ready" } & Usage)
 
 type Load = (signal: AbortSignal) => Promise<Usage>
-
-/** OpenCode's active ChatGPT login. The email is missing from older logins. */
-type ChatGPT = { email?: string }
 
 function UsageDialog(props: { model: string; load: Load }) {
   const context = usePlugin()
@@ -73,7 +70,8 @@ function UsageDialog(props: { model: string; load: Load }) {
   }
   const account = () => {
     const known = ready()?.account
-    return [known?.name, known?.plan && `${known.plan} plan`].filter(Boolean).join(" · ")
+    const plan = known?.plan && !known.workspace ? `${known.plan} plan` : known?.plan
+    return [known?.workspace, known?.name, plan].filter(Boolean).join(" · ")
   }
   // The dialog can stay open, so its countdowns and pins keep moving.
   const [now, setNow] = createSignal(Date.now())
@@ -196,15 +194,11 @@ export default Plugin.define({
   async setup(context) {
     const location = () => context.location ?? context.data.location.default()
 
-    const [chatgpt, setChatGPT] = createSignal<ChatGPT | undefined>()
+    const readLogin = async () => chatgptLogin(await context.client.credential.list(), context.options.codexHomes)
+    const [hasChatGPT, setHasChatGPT] = createSignal(false)
     const refreshLogin = async () => {
       try {
-        const active = (await context.client.credential.list()).find(
-          (item) => item.integrationID === "openai" && item.active,
-        )
-        // An API key has no plan. Keep only the email; the rest of a login is secret.
-        const email = active?.value.type === "oauth" ? active.value.metadata?.email : undefined
-        setChatGPT(active?.value.type === "oauth" ? { email: typeof email === "string" ? email : undefined } : undefined)
+        setHasChatGPT(Boolean(await readLogin()))
       } catch {
         // Keep the last known login.
       }
@@ -218,7 +212,7 @@ export default Plugin.define({
 
     const covered = () => {
       const provider = context.ui.model.current()?.providerID
-      return provider === "claude-agent" || (provider === "openai" && chatgpt() !== undefined)
+      return provider === "claude-agent" || (provider === "openai" && hasChatGPT())
     }
 
     const show = async () => {
@@ -237,10 +231,12 @@ export default Plugin.define({
         ?.find((item) => item.providerID === selected.providerID && item.id === selected.modelID)
       const provider = context.data.location.provider.list(at)?.find((item) => item.id === selected.providerID)
       const dir = configDir(model?.settings, provider?.settings)
-      const load: Load =
-        selected.providerID === "openai"
-          ? (signal) => chatgptUsage(chatgpt()?.email, signal)
-          : (signal) => claudeUsage(dir, signal)
+      const load: Load = async (signal) => {
+        if (selected.providerID !== "openai") return claudeUsage(dir, signal)
+        const login = await readLogin()
+        if (!login) throw new Error("Couldn't identify the active ChatGPT login.")
+        return chatgptUsage(login, signal)
+      }
       context.ui.dialog.show(() => <UsageDialog model={model?.name ?? selected.modelID} load={load} />)
     }
 

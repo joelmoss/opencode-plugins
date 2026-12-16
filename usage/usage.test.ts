@@ -3,6 +3,7 @@ import {
   bar,
   pace,
   claudeEnv,
+  chatgptLogin,
   configDir,
   parseAccount,
   parseCodexAccount,
@@ -15,6 +16,19 @@ import {
 
 const home = "/home/me"
 const now = Date.UTC(2026, 11, 15, 20, 35)
+
+test("same-email workspaces need separate Codex homes, even after switching", () => {
+  const logins = ["personal", "work"].map((id) => ({
+    id, label: id, integrationID: "openai", active: id === "personal",
+    value: { type: "oauth", metadata: { email: "me@example.org" } },
+  }))
+  const homes = { personal: "/personal", work: "/work" }
+  expect(chatgptLogin(logins, homes)?.dir).toBe("/personal")
+  expect(chatgptLogin(logins, undefined)?.ambiguous).toBe(true)
+  for (const login of logins) login.active = !login.active
+  expect(chatgptLogin(logins, homes)?.dir).toBe("/work")
+  expect(chatgptLogin(logins, { personal: "/personal" })?.ambiguous).toBe(true)
+})
 
 describe("configDir", () => {
   test("uses the model's directory before its provider's", () => {

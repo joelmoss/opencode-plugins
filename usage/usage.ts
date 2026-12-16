@@ -13,9 +13,44 @@ export type Limit = {
   resets?: string
 }
 
-export type Account = { name?: string; plan?: string; signedIn: boolean }
+export type Account = { name?: string; workspace?: string; plan?: string; signedIn: boolean }
 
 type Settings = { readonly [key: string]: unknown } | undefined
+
+type Login = {
+  id: string
+  label: string
+  integrationID: string
+  active: boolean
+  value: { type: string; metadata?: Settings }
+}
+
+export type ChatGPTLogin = { id: string; label: string; email?: string; dir?: string; ambiguous: boolean }
+
+export function chatgptLogin(credentials: readonly Login[], homes: unknown): ChatGPTLogin | undefined {
+  const logins = credentials.filter((item) => item.integrationID === "openai" && item.value.type === "oauth")
+  const active = logins.find((item) => item.active)
+  if (!active) return
+  const address = (item: Login) => {
+    const email = item.value.metadata?.email
+    return typeof email === "string" ? email.toLowerCase() : undefined
+  }
+  const email = address(active)
+  const paths = new Map(Object.entries(homes && typeof homes === "object" ? homes : {}))
+  const directory = (item: Login) => {
+    const path = paths.get(item.id)
+    if (typeof path === "string" && (path.startsWith("/") || path.startsWith("~/"))) {
+      return resolve(path.startsWith("~/") ? join(homedir(), path.slice(2)) : path)
+    }
+  }
+  const dir = directory(active)
+  const ambiguous = logins.some((other) => {
+    const otherEmail = address(other)
+    if (other === active || (email && otherEmail && otherEmail !== email)) return false
+    return !dir || dir === directory(other)
+  })
+  return { id: active.id, label: active.label, email, dir, ambiguous }
+}
 
 /**
  * The Claude config directory a model runs with, found the way OpenCode finds
@@ -195,7 +230,12 @@ const fields = (value: unknown): Fields | undefined =>
 export function parseCodexAccount(result: unknown): Account {
   const account = fields(fields(result)?.account)
   const text = (key: string) => (typeof account?.[key] === "string" ? (account[key] as string) : undefined)
-  return { name: text("email"), plan: text("planType"), signedIn: account?.type === "chatgpt" }
+  return {
+    name: text("email"),
+    workspace: text("workspaceName")?.trim() || undefined,
+    plan: text("planType"),
+    signedIn: account?.type === "chatgpt",
+  }
 }
 
 /** A limit's name from how long its window is. */
